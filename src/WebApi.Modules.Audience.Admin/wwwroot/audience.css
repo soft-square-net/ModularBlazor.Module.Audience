@@ -1,0 +1,21 @@
+/* soft.square.net.WebApi.Modules.Audience.Admin: layout around MudTail's components. Colours come from the --mud-palette-* tokens.
+   Right-to-left ready: logical properties only, so Arabic mirrors by itself. */
+.au-page { padding-block: 8px 32px; }
+.au-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-block-end: 16px; border-block-end: 1px solid var(--mud-palette-lines-default); }
+.au-tab { padding: 8px 14px; color: var(--mud-palette-text-secondary); text-decoration: none; border-block-end: 2px solid transparent; }
+.au-tab:hover { color: var(--mud-palette-text-primary); }
+.au-tab--active { color: var(--mud-palette-primary); border-block-end-color: var(--mud-palette-primary); }
+.au-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-block-end: 16px; }
+.au-header p { max-inline-size: 80ch; margin: 0; }
+.au-muted { color: var(--mud-palette-text-secondary); }
+.au-error { color: var(--mud-palette-error); white-space: pre-line; }
+.au-card { padding: 20px; margin-block-end: 16px; border-radius: var(--mud-default-borderradius, 8px); }
+.au-card h2 { margin-block: 0 12px; margin-inline: 0; }
+.au-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block-start: 8px; }
+.au-counts { display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 0; }
+.au-counts dt { color: var(--mud-palette-text-secondary); }
+.au-counts dd { margin: 0; font-size: 1.5rem; }
+.au-table { inline-size: 100%; border-collapse: collapse; }
+.au-table th, .au-table td { text-align: start; padding: 6px 10px; border-block-end: 1px solid var(--mud-palette-lines-default); }
+.au-id { font-family: ui-monospace, monospace; }
+.au-pager { display: flex; gap: 8px; align-items: center; margin-block-start: 12px; }

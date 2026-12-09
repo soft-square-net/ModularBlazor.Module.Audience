@@ -165,6 +165,6 @@ token key and `LogMailLinks` on) for running it inside a platform.
 
 - **Site pages** (sign-up form, confirmation, opt-out) — PR 2.
 - **MudTail UID2 wiring** (`uid2IdSystem`, client-side hashing, opt-out clearing) — PR 3.
-- **Admin pages and the privacy/retention/runbook docs** — PR 4.
+- **Admin pages** (`WebApi.Modules.Audience.Admin`, `/audience`: overview and export, readers with erase, consent log; English and Arabic) and the privacy/retention/runbook docs ([docs/privacy-and-operations.md](docs/privacy-and-operations.md)) — PR 4.
 - **The real mail sender** (only the logging fake exists).
 - Newsletter sending itself (this module stores who may be mailed; it does not compose or send newsletters).

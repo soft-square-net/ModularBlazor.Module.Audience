@@ -1,0 +1,112 @@
+@page "/audience/readers"
+@inherits AudiencePageBase
+@*
+  The readers: search by address, filter by status, erase one (the address and the consent records are deleted for good; the
+  consent log keeps no address). Listing needs audience.read, erasing audience.manage.
+*@
+
+<PageHeader Title="@L["Readers"]" />
+
+<div class="mud-container au-page">
+  <AudienceTabs />
+  <header class="au-header">
+    <p class="mud-typography mud-typography-body1 au-muted">@L["Erasing a reader deletes the address and the consent records. It cannot be undone."]</p>
+    <form class="au-actions" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+      <input type="search" class="mud-input-slot" dir="ltr" @bind="_search" placeholder="@L["Search"]" aria-label="@L["Search"]" />
+      <select class="mud-input-slot" @bind="_status" aria-label="@L["Status"]">
+        <option value="">@L["Any status"]</option>
+        @foreach (var status in Statuses)
+        {
+          <option value="@status">@L[status]</option>
+        }
+      </select>
+      <button type="submit" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@Busy">@L["Search"]</button>
+    </form>
+  </header>
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 au-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-1 au-card">
+    @if (_page is { Items.Count: 0 })
+    {
+      <p class="au-muted">@L["No readers."]</p>
+    }
+    else if (_page is not null)
+    {
+      <table class="au-table">
+        <thead><tr><th>@L["Email"]</th><th>@L["Status"]</th><th>@L["Language"]</th><th>@L["Newsletter"]</th><th>@L["Ad ID"]</th><th>@L["Signed up"]</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var reader in _page.Items)
+          {
+            <tr>
+              <td dir="ltr">@reader.Email</td>
+              <td>@L[reader.Status]</td>
+              <td>@reader.Language</td>
+              <td>@(reader.NewsletterActive ? L["Yes"] : L["No"])</td>
+              <td>@(reader.AdIdActive ? L["Yes"] : L["No"])</td>
+              <td>@When(reader.CreatedAt)</td>
+              <td>
+                @if (reader.Status != "Erased")
+                {
+                  @if (_confirm == reader.Id)
+                  {
+                    <button type="button" class="au-erase-yes mud-button-root mud-button-filled mud-button-error mud-button-small" @onclick="() => EraseAsync(reader.Id)" disabled="@Busy">@L["Yes, erase for good"]</button>
+                    <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small" @onclick="() => _confirm = null">@L["Cancel"]</button>
+                  }
+                  else
+                  {
+                    <button type="button" class="au-erase mud-button-root mud-button-text mud-button-error mud-button-small" @onclick="() => _confirm = reader.Id" disabled="@Busy">@L["Erase"]</button>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="au-pager">
+        <span class="au-muted">@L["Page {0} of {1}", _number, LastPage]</span>
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => GoAsync(_number - 1)" disabled="@(Busy || _number <= 1)">@L["Previous"]</button>
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => GoAsync(_number + 1)" disabled="@(Busy || _number >= LastPage)">@L["Next"]</button>
+      </div>
+    }
+  </section>
+</div>
+
+@code {
+  private const int PageSize = 25;
+  private static readonly string[] Statuses = ["Pending", "Confirmed", "Unsubscribed", "Erased"];
+  private SubscriberPage? _page;
+  private int _number = 1;
+  private string? _search, _status;
+  private Guid? _confirm;
+
+  private int LastPage => Math.Max(1, ((_page?.Total ?? 0) + PageSize - 1) / PageSize);
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender) await LoadAsync();
+  }
+
+  private Task LoadAsync() => RunAsync(async () =>
+      _page = await Api.ListSubscribersAsync(string.IsNullOrWhiteSpace(_search) ? null : _search.Trim(), string.IsNullOrEmpty(_status) ? null : _status, _number, PageSize));
+
+  private async Task SearchAsync()
+  {
+    _number = 1;
+    await LoadAsync();
+  }
+
+  private async Task GoAsync(int number)
+  {
+    _number = Math.Clamp(number, 1, LastPage);
+    await LoadAsync();
+  }
+
+  private async Task EraseAsync(Guid id)
+  {
+    _confirm = null;
+    await RunAsync(() => Api.EraseSubscriberAsync(id), LoadAsync);
+  }
+}

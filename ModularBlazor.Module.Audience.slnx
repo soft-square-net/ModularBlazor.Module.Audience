@@ -5,9 +5,11 @@
     <Project Path="src/WebApi.Modules.Audience.Infrastructure/WebApi.Modules.Audience.Infrastructure.csproj" />
     <Project Path="src/WebApi.Modules.Audience.Web/WebApi.Modules.Audience.Web.csproj" />
     <Project Path="src/WebApi.Modules.Audience.Client/WebApi.Modules.Audience.Client.csproj" />
+    <Project Path="src/WebApi.Modules.Audience.Admin/WebApi.Modules.Audience.Admin.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WebApi.Modules.Audience.UnitTests/WebApi.Modules.Audience.UnitTests.csproj" />
     <Project Path="tests/WebApi.Modules.Audience.IntegrationTests/WebApi.Modules.Audience.IntegrationTests.csproj" />
+    <Project Path="tests/WebApi.Modules.Audience.Admin.Tests/WebApi.Modules.Audience.Admin.Tests.csproj" />
   </Folder>
 </Solution>
