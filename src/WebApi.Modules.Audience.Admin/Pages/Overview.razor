@@ -54,10 +54,9 @@
 
   private Task ExportAsync() => RunAsync(async () =>
   {
-    // The file answers as text/csv, which the generated client would parse as JSON: read it as the text it is.
-    using var response = await HttpClients.CreateClient(HttpClientNames.WebApi).GetAsync("api/audience/subscribers/export");
-    if (!response.IsSuccessStatusCode) throw new AudienceApiException("Export failed", (int)response.StatusCode, null, new Dictionary<string, IEnumerable<string>>(), null);
-    var csv = await response.Content.ReadAsStringAsync();
+    using var file = await Api.ExportSubscribersAsync();
+    using var reader = new StreamReader(file.Stream, System.Text.Encoding.UTF8);
+    var csv = await reader.ReadToEndAsync();
     // A data address, built here: the file never goes through a server of ours again, and nothing is kept.
     _csvLink = "data:text/csv;charset=utf-8," + Uri.EscapeDataString(csv);
   });

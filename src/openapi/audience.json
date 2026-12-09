@@ -216,7 +216,7 @@
             "content": {
               "text/csv": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/Stream"
                 }
               }
             }
@@ -490,6 +490,10 @@
             ]
           }
         }
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
       },
       "SubscribeAccepted": {
         "required": [

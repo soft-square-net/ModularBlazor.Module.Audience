@@ -28,7 +28,7 @@ public sealed class Export : IEndpoint
             .RequirePermission(AudiencePermissions.Manage)
             .WithName("Audience_ExportSubscribers")
             .WithSummary("CSV of the confirmed newsletter subscribers: one column, email.")
-            .Produces<string>(StatusCodes.Status200OK, "text/csv");
+            .Produces<Stream>(StatusCodes.Status200OK, "text/csv"); // a file, so the generated client returns a FileResponse (a string would be parsed as JSON)
 }
 
 /// <summary>DELETE /subscribers/{id}: erase for good (the email and tokens go; an anonymous count and the consent log stay). 204.</summary>
