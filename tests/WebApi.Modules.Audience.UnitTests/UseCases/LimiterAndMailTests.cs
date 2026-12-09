@@ -30,9 +30,10 @@ public class LimiterAndMailTests
         var mail = MailTemplates.Confirmation(Guid.NewGuid(), "r@example.com", lang, "https://s/confirm?token=AAA", "https://s/unsub?token=BBB", adId: true);
         mail.TextBody.ShouldContain("https://s/confirm?token=AAA");
         mail.TextBody.ShouldContain("https://s/unsub?token=BBB");
-        mail.HtmlBody.ShouldContain("https://s/unsub?token=BBB");
-        mail.HtmlBody.ShouldContain(lang == "en" ? "dir=\"ltr\"" : "dir=\"rtl\"");
-        mail.HtmlBody.ShouldContain(footerWord);
+        mail.ButtonUrl.ShouldBe("https://s/confirm?token=AAA");
+        mail.Notes.Last().ShouldContain("https://s/unsub?token=BBB");
+        mail.Language.ShouldBe(lang);
+        mail.Notes.Last().ShouldContain(footerWord);
         mail.Subject.ShouldNotBeNullOrWhiteSpace();
         mail.TextBody.ShouldContain("UID2");
     }

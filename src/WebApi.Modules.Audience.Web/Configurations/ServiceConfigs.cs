@@ -24,8 +24,11 @@ public static class ServiceConfigs
         services.AddScoped<AudienceTokens>();
         services.AddScoped<MailLinks>();
 
-        // The development fake. TODO: replace it with the real sender (the platform's mail module) before any public use.
-        services.AddScoped<IAudienceMailer, LoggingAudienceMailer>();
+        // The platform's mail (ITransactionalMail, from the host) when the host has it; else the logging fake, which sends nothing.
+        services.AddScoped<LoggingAudienceMailer>();
+        services.AddScoped<IAudienceMailer>(sp => sp.GetService<soft.square.net.WebApi.Contracts.Mail.ITransactionalMail>() is { } mail
+            ? ActivatorUtilities.CreateInstance<PlatformAudienceMailer>(sp, mail)
+            : sp.GetRequiredService<LoggingAudienceMailer>());
 
         // Retention: deletes sign-ups never confirmed within 7 days.
         services.AddHostedService<AudienceSweeper>();

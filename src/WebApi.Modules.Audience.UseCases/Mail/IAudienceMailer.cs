@@ -3,13 +3,24 @@ using Microsoft.Extensions.Options;
 
 namespace soft.square.net.WebApi.Modules.Audience.UseCases.Mail;
 
-/// <summary>One mail to send: where, what, and which subscriber it is for (the id is what logs may say).</summary>
-public sealed record AudienceMail(Guid SubscriberId, string To, string Subject, string TextBody, string HtmlBody, string? DevLink = null);
+/// <summary>
+/// One mail to send: where, what (plain text, laid out by the platform's mail layout), and which subscriber it is for (the id
+/// is what logs may say). The button is the confirmation link; the notes carry the unsubscribe link.
+/// </summary>
+public sealed record AudienceMail(Guid SubscriberId, string To, string Language, string Subject, IReadOnlyList<string> Paragraphs,
+    string ButtonText, string ButtonUrl, IReadOnlyList<string> Notes)
+{
+    /// <summary>The link a developer clicks (the fake mailer logs it when <c>Audience:LogMailLinks</c> is on).</summary>
+    public string DevLink => ButtonUrl;
+
+    /// <summary>The whole text, for tests and the logging fake.</summary>
+    public string TextBody => string.Join("\n", Paragraphs.Append(ButtonUrl).Concat(Notes));
+}
 
 /// <summary>
-/// Sends the module's mails. The real sender (the platform's mail module, or SMTP) is NOT built yet: only
-/// <see cref="LoggingAudienceMailer"/> exists. Implementations must never log <see cref="AudienceMail.To"/>, the bodies
-/// or the links; a subscriber is named by id.
+/// Sends the module's mails: <see cref="PlatformAudienceMailer"/> through the host's <c>ITransactionalMail</c>, or
+/// <see cref="LoggingAudienceMailer"/> where the host has none. Implementations must never log <see cref="AudienceMail.To"/>, the
+/// bodies or the links; a subscriber is named by id.
 /// </summary>
 public interface IAudienceMailer
 {
