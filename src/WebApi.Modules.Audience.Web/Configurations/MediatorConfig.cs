@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using soft.square.net.WebApi.Modules.Audience.UseCases.Behaviors;
-using soft.square.net.WebApi.Modules.Audience.UseCases.Notes.Create;
+using soft.square.net.WebApi.Modules.Audience.UseCases.Public;
 
 namespace soft.square.net.WebApi.Modules.Audience.Web.Configurations;
 
@@ -15,21 +15,14 @@ public static class MediatorConfig
     {
         services.AddMediator(options =>
         {
-            // Scoped: handlers use the request's tenant DbContext and the caller's access scopes.
+            // Scoped: handlers use the request's tenant DbContext.
             options.ServiceLifetime = ServiceLifetime.Scoped;
 
-            // One type from each assembly that holds handlers. Not Core: its domain events are dispatched by the
-            // platform's TenantDbContext (IDomainEventHandler, in the same save), not by the mediator.
-            options.Assemblies =
-            [
-                typeof(CreateNoteCommand)   // UseCases
-            ];
+            // One type from each assembly that holds handlers (UseCases).
+            options.Assemblies = [typeof(SubscribeCommand)];
 
-            // Order matters: the first runs outermost.
-            options.PipelineBehaviors =
-            [
-                typeof(LoggingBehavior<,>)
-            ];
+            // Order matters: the first runs outermost. The logging behaviour logs the message type only, never its data.
+            options.PipelineBehaviors = [typeof(LoggingBehavior<,>)];
         });
         return services;
     }

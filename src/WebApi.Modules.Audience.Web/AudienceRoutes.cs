@@ -1,25 +1,35 @@
 using Carter;
-using Notes = soft.square.net.WebApi.Modules.Audience.Web.Notes;
+using Public = soft.square.net.WebApi.Modules.Audience.Web.Public;
+using Subscribers = soft.square.net.WebApi.Modules.Audience.Web.Subscribers;
 
 namespace soft.square.net.WebApi.Modules.Audience.Web;
 
 /// <summary>
 /// The module's route table, and its only Carter module (the runtime maps the Carter modules of the entry assembly,
-/// under <c>/api/audience</c>). Every endpoint is listed here once, in the order of the OpenAPI document. A new
-/// endpoint: add its file under the resource folder, then one line here.
+/// under <c>/api/audience</c>). Every endpoint is listed here once, in the order of the OpenAPI document.
 /// </summary>
 public sealed class AudienceRoutes : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        // Problem details for domain rules and lost races, on the module's own group (module code, unloads with it).
-        var notes = app.MapGroup("/notes").WithTags("Notes").AddEndpointFilter<AudienceProblemsFilter>();
+        // Anonymous, for the public site (the tenant comes from the host name or X-Tenant). Each answer is fixed text
+        // or a plain problem; none reveals whether an address is known.
+        var pub = app.MapGroup("/public").WithTags("Public").AddEndpointFilter<AudienceProblemsFilter>();
+        Public.Subscribe.Map(pub);
+        Public.Confirm.Map(pub);
+        Public.Unsubscribe.Map(pub);
+        Public.WithdrawAdId.Map(pub);
 
-        Notes.List.Map(notes);
-        Notes.Search.Map(notes);
-        Notes.GetById.Map(notes);
-        Notes.Create.Map(notes);
-        Notes.Edit.Map(notes);
-        Notes.Delete.Map(notes);
+        // Admin: audience.read and audience.manage.
+        var subscribers = app.MapGroup("/subscribers").WithTags("Subscribers").AddEndpointFilter<AudienceProblemsFilter>();
+        Subscribers.List.Map(subscribers);
+        Subscribers.Export.Map(subscribers);
+        Subscribers.Erase.Map(subscribers);
+
+        var log = app.MapGroup("/consent-log").WithTags("ConsentLog").AddEndpointFilter<AudienceProblemsFilter>();
+        Subscribers.ConsentLog.Map(log);
+
+        var counts = app.MapGroup("/counts").WithTags("Counts").AddEndpointFilter<AudienceProblemsFilter>();
+        Subscribers.Counts.Map(counts);
     }
 }

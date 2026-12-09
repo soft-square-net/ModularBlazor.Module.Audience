@@ -1,4 +1,0 @@
-{
-  "$comment": "English texts of the Audience client module. The keys are already the English texts, so this file only rewords: add a key here to change its English text without touching the code.",
-  "Hide {0}": "Hide {0} (Audience)"
-}

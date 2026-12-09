@@ -1,32 +1,34 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using soft.square.net.WebApi.Contracts.Messaging;
-using soft.square.net.WebApi.Contracts.Packs;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using soft.square.net.WebApi.Modules.Audience.Infrastructure;
 using soft.square.net.WebApi.Modules.Audience.UseCases;
-using soft.square.net.WebApi.Modules.Audience.UseCases.Notes.Events;
-using soft.square.net.WebApi.Modules.Audience.UseCases.Packs;
+using soft.square.net.WebApi.Modules.Audience.UseCases.Mail;
+using soft.square.net.WebApi.Modules.Audience.UseCases.Security;
 
 namespace soft.square.net.WebApi.Modules.Audience.Web.Configurations;
 
 public static class ServiceConfigs
 {
     /// <summary>
-    /// Everything the module registers, in the module's own container (never the host's): settings, data access, any
-    /// services the use cases share, and the mediator with every handler.
+    /// Everything the module registers, in the module's own container (never the host's): settings, data access, the
+    /// token signer, the rate limiter, the mailer and the mediator with every handler.
     /// </summary>
     public static IServiceCollection AddServiceConfigs(this IServiceCollection services, IConfiguration settings)
     {
         services.Configure<AudienceOptions>(settings.GetSection("Audience"));
         services.AddInfrastructureServices();
 
-        // Services shared by several use cases go here (AddScoped<...>()); Mediator handlers need no registration.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<SlidingWindowLimiter>();
+        services.AddScoped<AudienceTokens>();
+        services.AddScoped<MailLinks>();
 
-        // Integration event handlers, by event type pattern; the same patterns are the manifest's Subscriptions.
-        services.AddIntegrationHandler<NoteEditedLiveHandler>(AudienceEvents.AnyNoteEvent);
+        // The development fake. TODO: replace it with the real sender (the platform's mail module) before any public use.
+        services.AddScoped<IAudienceMailer, LoggingAudienceMailer>();
 
-        // Configuration packs: this module's notes (the manifest declares the provider).
-        services.AddScoped<IConfigurationPackContributor, NotePackContributor>();
+        // Retention: deletes sign-ups never confirmed within 7 days.
+        services.AddHostedService<AudienceSweeper>();
 
         services.AddMediatorSourceGen();
         return services;

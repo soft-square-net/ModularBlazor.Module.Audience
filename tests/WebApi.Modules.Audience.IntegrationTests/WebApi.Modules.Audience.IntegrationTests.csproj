@@ -1,10 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Integration tests of Infrastructure: the AudienceDbContext mappings and the specifications against a real
-       relational database (SQLite in memory), through the platform's repositories. -->
+  <!-- Integration tests: the DbContext mappings and specifications on SQLite, the public endpoints end to end through an
+       in-process test server (the module's real route table, mediator and handlers over SQLite), the admin use cases, and
+       the shape of the migration sets of the four engines. -->
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.0" />
+    <PackageReference Include="Carter" Version="10.0.0" />
     <!-- The host-shared data layer (EF Core, the platform repositories), which the module compiles against only. -->
     <PackageReference Include="soft.square.net.WebApi.Data" Version="$(ModularBlazorPlatformVersion)" />
   </ItemGroup>
@@ -12,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WebApi.Modules.Audience.Infrastructure\WebApi.Modules.Audience.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\WebApi.Modules.Audience.UseCases\WebApi.Modules.Audience.UseCases.csproj" />
+    <ProjectReference Include="..\..\src\WebApi.Modules.Audience.Web\WebApi.Modules.Audience.Web.csproj" />
   </ItemGroup>
 
 </Project>
