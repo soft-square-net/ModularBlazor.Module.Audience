@@ -15,6 +15,7 @@ public sealed class AudienceRoutes : ICarterModule
         // Anonymous, for the public site (the tenant comes from the host name or X-Tenant). Each answer is fixed text
         // or a plain problem; none reveals whether an address is known.
         var pub = app.MapGroup("/public").WithTags("Public").AddEndpointFilter<AudienceProblemsFilter>();
+        Public.GetWording.Map(pub);
         Public.Subscribe.Map(pub);
         Public.Confirm.Map(pub);
         Public.Unsubscribe.Map(pub);

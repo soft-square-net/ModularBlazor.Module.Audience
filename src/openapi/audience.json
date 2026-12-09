@@ -11,6 +11,36 @@
     }
   ],
   "paths": {
+    "/api/audience/public/wording": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "The consent wording in force (a draft until approved) and its version, for the sign-up form.",
+        "operationId": "Audience_GetWording",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WordingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/audience/public/subscribe": {
       "post": {
         "tags": [
@@ -452,6 +482,12 @@
           },
           "adId": {
             "type": "boolean"
+          },
+          "wordingVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -545,6 +581,29 @@
           "total": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "WordingDto": {
+        "required": [
+          "version",
+          "language",
+          "newsletter",
+          "adId"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "newsletter": {
+            "type": "string"
+          },
+          "adId": {
+            "type": "string"
           }
         }
       }

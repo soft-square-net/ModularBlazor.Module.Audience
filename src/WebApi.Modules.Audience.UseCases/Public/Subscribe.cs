@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using soft.square.net.WebApi.Modules.Audience.Core;
 using soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate;
 using soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.Specifications;
 using soft.square.net.WebApi.Modules.Audience.UseCases.Mail;
@@ -18,7 +19,7 @@ public static class ConsentSources
 /// whether the address is new, known, confirmed, unsubscribed or throttled: the answer never tells. Only a malformed
 /// request (bad address, no newsletter, ad ID without newsletter) is refused, which tells nothing about the address.
 /// </summary>
-public sealed record SubscribeCommand(string? Email, string? Language, bool Newsletter, bool AdId) : ICommand<Result>;
+public sealed record SubscribeCommand(string? Email, string? Language, bool Newsletter, bool AdId, string? WordingVersion = null) : ICommand<Result>;
 
 public sealed class SubscribeHandler(IRepository<Subscriber> subscribers, AudienceTokens tokens, MailLinks links, IAudienceMailer mailer,
     SlidingWindowLimiter limiter, IOptions<AudienceOptions> options, TimeProvider clock, ILoggerFactory loggers)
@@ -35,6 +36,10 @@ public sealed class SubscribeHandler(IRepository<Subscriber> subscribers, Audien
             return Result.Invalid(new ValidationError(nameof(command.Newsletter), "Choose the newsletter to sign up."));
         if (command.AdId && !command.Newsletter)
             return Result.Invalid(new ValidationError(nameof(command.AdId), "The ad-ID consent can only be given together with the newsletter."));
+
+        // The form was made from an older wording than the one in force: the reader did not see these texts.
+        if (command.WordingVersion is { } shown && shown != ConsentWording.Version)
+            return Result.Conflict("The consent wording changed; reload the form and read it again.");
 
         var o = options.Value;
         // Over the per-email limit: the same answer, and nothing is sent.
@@ -71,8 +76,8 @@ public sealed class SubscribeHandler(IRepository<Subscriber> subscribers, Audien
 
     private async Task SendConfirmationAsync(Subscriber subscriber, string nonce, DateTimeOffset expires, bool adId, CancellationToken ct)
     {
-        var confirm = links.Confirm(tokens.Issue(TokenPurpose.Confirm, subscriber.Id, nonce, expires));
-        var unsubscribe = links.Unsubscribe(tokens.Issue(TokenPurpose.Manage, subscriber.Id, "", null));
+        var confirm = links.Confirm(tokens.Issue(TokenPurpose.Confirm, subscriber.Id, nonce, expires), subscriber.Language);
+        var unsubscribe = links.Unsubscribe(tokens.Issue(TokenPurpose.Manage, subscriber.Id, "", null), subscriber.Language);
         try
         {
             await mailer.SendAsync(MailTemplates.Confirmation(subscriber.Id, subscriber.Email, subscriber.Language, confirm, unsubscribe, adId), ct);
