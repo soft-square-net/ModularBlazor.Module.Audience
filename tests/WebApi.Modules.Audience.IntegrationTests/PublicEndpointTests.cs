@@ -240,4 +240,58 @@ public class PublicEndpointTests
         }
         ((int)(await host.Http.DeleteAsync("/api/audience/subscribers/" + Guid.NewGuid())).StatusCode).ShouldBeOneOf(401, 403);
     }
+
+    [Fact]
+    public async Task Wording_endpoint_gives_both_texts_and_the_version()
+    {
+        await using var host = new AudienceHost();
+        var en = await host.Http.GetFromJsonAsync<Dictionary<string, string>>("/api/audience/public/wording?lang=en");
+        var ar = await host.Http.GetFromJsonAsync<Dictionary<string, string>>("/api/audience/public/wording");
+        en!["version"].ShouldBe(soft.square.net.WebApi.Modules.Audience.Core.ConsentWording.Version);
+        en["language"].ShouldBe("en");
+        en["adId"].ShouldContain("never see my email or its hash");
+        ar!["language"].ShouldBe("ar");
+        ar["newsletter"].ShouldNotBe(en["newsletter"]);
+    }
+
+    [Fact]
+    public async Task A_form_made_from_an_older_wording_is_refused_and_stores_nothing()
+    {
+        await using var host = new AudienceHost();
+        var old = await host.Http.PostAsJsonAsync("/api/audience/public/subscribe",
+            new { email = "a@example.com", language = "en", newsletter = true, adId = true, wordingVersion = "an-older-version" });
+        old.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        host.Mailer.Sent.ShouldBeEmpty();
+        var current = await host.Http.PostAsJsonAsync("/api/audience/public/subscribe",
+            new { email = "a@example.com", language = "en", newsletter = true, adId = false, wordingVersion = soft.square.net.WebApi.Modules.Audience.Core.ConsentWording.Version });
+        current.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+    }
+
+    [Fact]
+    public async Task The_client_ip_header_is_the_limit_key_only_when_configured()
+    {
+        await using var host = new AudienceHost(o => { o.ClientIpHeader = "X-Client-IP"; o.SubscribeIpPerHour = 1; });
+        async Task<HttpStatusCode> Post(string ip)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, "/api/audience/public/subscribe")
+            { Content = JsonContent.Create(new { email = ip + "@example.com", language = "en", newsletter = true, adId = false }) };
+            request.Headers.Add("X-Client-IP", ip);
+            return (await host.Http.SendAsync(request)).StatusCode;
+        }
+        (await Post("1.1.1.1")).ShouldBe(HttpStatusCode.Accepted);
+        (await Post("1.1.1.1")).ShouldBe((HttpStatusCode)429);
+        (await Post("2.2.2.2")).ShouldBe(HttpStatusCode.Accepted); // another reader behind the same front end
+    }
+
+    [Fact]
+    public async Task Mail_links_carry_the_language()
+    {
+        await using var host = new AudienceHost(o => o.SiteBaseUrl = "https://news.example.com");
+        await host.Subscribe("a@example.com", language: "en");
+        host.Mailer.Sent[0].DevLink.ShouldStartWith("https://news.example.com/newsletter/confirm?token=");
+        host.Mailer.Sent[0].DevLink.ShouldEndWith("&lang=en");
+        host.Clock.Advance(TimeSpan.FromMinutes(10));
+        await host.Subscribe("b@example.com", language: "fr");
+        host.Mailer.Sent[1].DevLink.ShouldEndWith("&lang=ar");
+    }
 }

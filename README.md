@@ -52,7 +52,8 @@ Anonymous (the tenant comes from the host name or `X-Tenant`), `/public/...`:
 
 | Route | Does |
 | --- | --- |
-| `POST /public/subscribe` `{ email, language, newsletter, adId }` | Starts the double opt-in. `newsletter` must be true; `adId` only with it. **Always `202` with the same body** whether the address is new, known, confirmed, unsubscribed, rate-limited or the mail failed; it never reveals whether an address exists. Refused with 400 only for a malformed request (bad address, no newsletter, ad ID without newsletter), 429 past the per-client limit, 503 while `Audience:TokenKey` is not set |
+| `GET /public/wording?lang=` | The consent texts in force (draft) and `version`, for the sign-up form to show. Cached 60 s |
+| `POST /public/subscribe` `{ email, language, newsletter, adId, wordingVersion? }` | Starts the double opt-in. `newsletter` must be true; `adId` only with it. **Always `202` with the same body** whether the address is new, known, confirmed, unsubscribed, rate-limited or the mail failed; it never reveals whether an address exists. Refused with 400 only for a malformed request (bad address, no newsletter, ad ID without newsletter), 429 past the per-client limit, 503 while `Audience:TokenKey` is not set. When `wordingVersion` is sent and is not the version in force: 409, nothing stored (the form is older than the wording) |
 | `GET /public/confirm?token=` | Confirms the address and records the consent time and wording version. Single use, 48 hours. `200 { language, newsletter, adId, wordingVersion }`; 400 for a bad, used or expired link |
 | `POST /public/unsubscribe?token=` | Withdraws the newsletter and the ad-ID consent. `204`; repeating it, or using it after an erase, is `204` |
 | `POST /public/withdraw-ad-id?token=` | Withdraws only the ad-ID consent. `204` |
@@ -114,7 +115,8 @@ controller).
 | `UnconfirmedRetentionDays` | 7 | |
 | `SweepInterval` | `01:00:00` | retention job; 0 turns it off |
 | `SubscribeIpPerHour` / `SubscribeEmailPerHour` / `ConfirmationCooldownMinutes` | 10 / 3 / 5 | |
-| `SiteBaseUrl`, `ConfirmPath`, `UnsubscribePath` | empty, `/newsletter/confirm?token={token}`, `/newsletter/unsubscribe?token={token}` | where the mail links point (Site pages, PR 2) |
+| `SiteBaseUrl`, `ConfirmPath`, `UnsubscribePath` | empty, `/newsletter/confirm?token={token}&lang={lang}`, `/newsletter/unsubscribe?token={token}&lang={lang}` | where the mail links point (the Site pages of PR 2; `{lang}` is `ar` or `en`) |
+| `ClientIpHeader` | empty | the header that names the reader's address for the per-client limit when Site calls this module for the reader (e.g. `X-Client-IP`). Empty: the connection's address. Set it only if your front end sets the header and strips it from outside requests |
 | `LogMailLinks` | false | development only |
 | `MaxPageSize` | 100 | |
 

@@ -26,8 +26,9 @@ public sealed class AudienceModule : IRuntimeModule
             ["Audience:SubscribeEmailPerHour"] = "3",
             ["Audience:ConfirmationCooldownMinutes"] = "5",
             ["Audience:SiteBaseUrl"] = "",
-            ["Audience:ConfirmPath"] = "/newsletter/confirm?token={token}",
-            ["Audience:UnsubscribePath"] = "/newsletter/unsubscribe?token={token}",
+            ["Audience:ConfirmPath"] = "/newsletter/confirm?token={token}&lang={lang}",
+            ["Audience:UnsubscribePath"] = "/newsletter/unsubscribe?token={token}&lang={lang}",
+            ["Audience:ClientIpHeader"] = "",
             ["Audience:LogMailLinks"] = "false",
             ["Audience:MaxPageSize"] = "100"
         },

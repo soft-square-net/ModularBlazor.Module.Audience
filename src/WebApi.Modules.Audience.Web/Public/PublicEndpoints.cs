@@ -15,7 +15,7 @@ public sealed record SubscribeAccepted(string Status);
 public sealed class Subscribe : IEndpoint
 {
     /// <summary>The request body. <c>adId</c> is allowed only with <c>newsletter</c>; neither has a default of yes.</summary>
-    public sealed record Request(string? Email, string? Language, bool Newsletter, bool AdId);
+    public sealed record Request(string? Email, string? Language, bool Newsletter, bool AdId, string? WordingVersion = null);
 
     public static RouteHandlerBuilder Map(IEndpointRouteBuilder group) =>
         group.MapPost("/subscribe", HandleAsync)
@@ -26,13 +26,29 @@ public sealed class Subscribe : IEndpoint
     private static async Task<Results<Accepted<SubscribeAccepted>, ProblemHttpResult>> HandleAsync(
         Request request, HttpContext http, ISender sender, SlidingWindowLimiter limiter, IOptions<UseCases.AudienceOptions> options, CancellationToken ct)
     {
-        var client = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var header = options.Value.ClientIpHeader;
+        var client = (!string.IsNullOrWhiteSpace(header) && http.Request.Headers[header].FirstOrDefault() is { Length: > 0 and <= 64 } forwarded
+                         ? forwarded : http.Connection.RemoteIpAddress?.ToString()) ?? "unknown";
         if (!limiter.TryAcquire("subscribe-ip", client, options.Value.SubscribeIpPerHour, TimeSpan.FromHours(1)))
             return TypedResults.Problem("Too many requests; try again later.", statusCode: StatusCodes.Status429TooManyRequests);
 
-        var result = await sender.Send(new SubscribeCommand(request.Email, request.Language, request.Newsletter, request.AdId), ct);
+        var result = await sender.Send(new SubscribeCommand(request.Email, request.Language, request.Newsletter, request.AdId, request.WordingVersion), ct);
         return result.IsSuccess ? TypedResults.Accepted((string?)null, new SubscribeAccepted("check-your-email")) : result.ToProblem();
     }
+}
+
+/// <summary>GET /public/wording?lang=: the consent texts a sign-up form must show, with their version (anonymous; short cache).</summary>
+public sealed class GetWording : IEndpoint
+{
+    public static RouteHandlerBuilder Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/wording", async (HttpContext http, ISender sender, CancellationToken ct, string? lang = null) =>
+            {
+                http.Response.Headers.CacheControl = "public, max-age=60";
+                return (await sender.Send(new GetWordingQuery(lang), ct)).ToOkResult();
+            })
+            .AllowAnonymous()
+            .WithName("Audience_GetWording")
+            .WithSummary("The consent wording in force (a draft until approved) and its version, for the sign-up form.");
 }
 
 /// <summary>GET /public/confirm?token=: the double opt-in link (single use, 48 hours). 200 with what was confirmed, 400 for a bad, used or expired link.</summary>
