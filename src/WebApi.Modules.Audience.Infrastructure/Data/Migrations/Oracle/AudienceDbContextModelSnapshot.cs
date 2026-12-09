@@ -22,71 +22,52 @@ namespace soft.square.net.WebApi.Modules.Audience.Infrastructure.Data.Migrations
 
             OracleModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("soft.square.net.WebApi.Data.Messaging.InboxMessage", b =>
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.ConsentLogEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("RAW(16)");
 
-                    b.Property<DateTimeOffset>("ProcessedAt")
+                    b.Property<DateTimeOffset>("At")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<int>("Event")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("NVARCHAR2(16)");
 
                     b.Property<string>("Source")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("NVARCHAR2(100)");
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
 
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("NVARCHAR2(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProcessedAt");
-
-                    b.ToTable("audience_integration_inbox", (string)null);
-                });
-
-            modelBuilder.Entity("soft.square.net.WebApi.Data.Messaging.OutboxMessage", b =>
-                {
-                    b.Property<Guid>("Id")
+                    b.Property<Guid>("SubscriberId")
                         .HasColumnType("RAW(16)");
-
-                    b.Property<int>("Attempts")
-                        .HasColumnType("NUMBER(10)");
-
-                    b.Property<string>("Envelope")
-                        .IsRequired()
-                        .HasColumnType("NVARCHAR2(2000)");
-
-                    b.Property<string>("LastError")
-                        .HasMaxLength(1000)
-                        .HasColumnType("NVARCHAR2(1000)");
-
-                    b.Property<DateTimeOffset>("OccurredAt")
-                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
-
-                    b.Property<DateTimeOffset?>("SentAt")
-                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
 
                     b.Property<string>("TenantId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("NVARCHAR2(64)");
 
-                    b.Property<string>("Type")
+                    b.Property<string>("WordingVersion")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("NVARCHAR2(200)");
+                        .HasMaxLength(32)
+                        .HasColumnType("NVARCHAR2(32)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SentAt", "OccurredAt");
+                    b.HasIndex("SubscriberId");
 
-                    b.ToTable("audience_integration_outbox", (string)null);
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "At");
+
+                    b.ToTable("audience_consent_log", (string)null);
                 });
 
-            modelBuilder.Entity("soft.square.net.WebApi.Modules.Audience.Core.NoteAggregate.Note", b =>
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.ConsentRecord", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -94,41 +75,109 @@ namespace soft.square.net.WebApi.Modules.Audience.Infrastructure.Data.Migrations
 
                     OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Body")
+                    b.Property<DateTimeOffset?>("GrantedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("Kind")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("NVARCHAR2(2000)");
+                        .HasMaxLength(16)
+                        .HasColumnType("NVARCHAR2(16)");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<Guid>("SubscriberId")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("WordingVersion")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("NVARCHAR2(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriberId");
+
+                    b.ToTable("audience_consents", (string)null);
+                });
+
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.Subscriber", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("RAW(16)");
+
+                    b.Property<DateTimeOffset?>("ConfirmExpiresAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("ConfirmNonce")
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
 
-                    b.Property<string>("CreatedBy")
+                    b.Property<string>("Email")
                         .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("NVARCHAR2(128)");
+                        .HasMaxLength(254)
+                        .HasColumnType("NVARCHAR2(254)");
+
+                    b.Property<DateTimeOffset?>("ErasedAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("NVARCHAR2(8)");
+
+                    b.Property<DateTimeOffset?>("LastMailAt")
+                        .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("NUMBER(10)");
 
                     b.Property<string>("TenantId")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("NVARCHAR2(64)");
 
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("NVARCHAR2(200)");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
+                    b.Property<DateTimeOffset?>("UnsubscribedAt")
                         .HasColumnType("TIMESTAMP(7) WITH TIME ZONE");
-
-                    b.Property<int>("Version")
-                        .IsConcurrencyToken()
-                        .HasColumnType("NUMBER(10)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("TenantId");
 
-                    b.ToTable("audience_notes", (string)null);
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.HasIndex("TenantId", "Email")
+                        .IsUnique();
+
+                    b.ToTable("audience_subscribers", (string)null);
+                });
+
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.ConsentRecord", b =>
+                {
+                    b.HasOne("soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.Subscriber", null)
+                        .WithMany("Consents")
+                        .HasForeignKey("SubscriberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("soft.square.net.WebApi.Modules.Audience.Core.SubscriberAggregate.Subscriber", b =>
+                {
+                    b.Navigation("Consents");
                 });
 #pragma warning restore 612, 618
         }

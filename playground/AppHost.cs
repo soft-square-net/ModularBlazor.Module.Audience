@@ -79,17 +79,19 @@ var webApi = builder.AddProject<Projects.WebApi>("webapi", launchProfileName: nu
     .WithEnvironment("Access__DevGrants__1__Tenant", "acme")
     .WithEnvironment("Access__DevGrants__1__Email", "editor@modular.local")
     .WithEnvironment("Access__DevGrants__1__Permissions__0", "audience.read")
+    // Development only: a throwaway key for the confirmation tokens, and the fake mailer logs the links.
+    .WithEnvironment("Modules__Settings__audience__Audience__TokenKey", "playground-only-token-key-0123456789abcdef")
+    .WithEnvironment("Modules__Settings__audience__Audience__LogMailLinks", "true")
     .WaitFor(identity)
     .WithHttpHealthCheck("/health");
 if (mode == "dev")
 {
     // The server part from its build output (Modules:Local), and the client parts too (the client-modules module's
     // ClientModules:Local, set through a host override): every start installs what changed, the API client first.
-    // Sign in on http://localhost:5070 as acme-admin@modular.local and open Audience (/audience).
+    // No admin UI yet (a later PR); call the API at http://localhost:5080/scalar. Set Audience__TokenKey for the webapi.
     const string ClientLocal = "Modules__Settings__client-modules__ClientModules__Local__";
     webApi.WithEnvironment("Modules__Local__audience", Metadata("ModuleOutput"))
-        .WithEnvironment(ClientLocal + "WebApi.Modules.Audience.Client", Metadata("ApiClientOutput"))
-        .WithEnvironment(ClientLocal + "Module.Audience", Metadata("UiOutput"));
+        .WithEnvironment(ClientLocal + "WebApi.Modules.Audience.Client", Metadata("ApiClientOutput"));
 
     // Rebuild on save: one "dotnet watch build" resource per ModuleWatch item of the project file (watch-server,
     // watch-client), started once the WebApi runs. Playground:Watch=false adds none.

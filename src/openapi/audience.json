@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Audience",
-    "description": "Audience: notes per tenant (the template's example; replace with the module's own features).",
+    "description": "Audience: newsletter sign-up with double opt-in and an optional, separate consent to use the email as an anonymous ad ID (UID2). Subscribers, consent log, unsubscribe and erase.",
     "version": "0.1.0"
   },
   "servers": [
@@ -11,30 +11,50 @@
     }
   ],
   "paths": {
-    "/api/audience/notes": {
-      "get": {
+    "/api/audience/public/subscribe": {
+      "post": {
         "tags": [
-          "Notes"
+          "Public"
         ],
-        "summary": "One page of notes, newest first.",
-        "operationId": "Audience_ListNotes",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 1
+        "summary": "Sign up for the newsletter (double opt-in), optionally with the ad-ID consent. Always 202.",
+        "operationId": "Audience_Subscribe",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
             }
           },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscribeAccepted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audience/public/confirm": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Confirm a sign-up with the token from the mail; grants the consents that were asked for.",
+        "operationId": "Audience_Confirm",
+        "parameters": [
           {
-            "name": "pageSize",
+            "name": "token",
             "in": "query",
             "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 20
+              "type": "string"
             }
           }
         ],
@@ -44,35 +64,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotePage"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Notes"
-        ],
-        "operationId": "Audience_CreateNote",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewNote"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NoteDto"
+                  "$ref": "#/components/schemas/Confirmed"
                 }
               }
             }
@@ -80,18 +72,70 @@
         }
       }
     },
-    "/api/audience/notes/search": {
-      "get": {
+    "/api/audience/public/unsubscribe": {
+      "post": {
         "tags": [
-          "Notes"
+          "Public"
         ],
-        "summary": "Notes whose title or body contains the text (at least 2 characters), ignoring case.",
-        "operationId": "Audience_SearchNotes",
+        "summary": "Unsubscribe and withdraw every consent, with the token from any mail.",
+        "operationId": "Audience_Unsubscribe",
         "parameters": [
           {
-            "name": "text",
+            "name": "token",
             "in": "query",
-            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/audience/public/withdraw-ad-id": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Withdraw the ad-ID (UID2) consent only, with the token from any mail.",
+        "operationId": "Audience_WithdrawAdId",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/audience/subscribers": {
+      "get": {
+        "tags": [
+          "Subscribers"
+        ],
+        "summary": "One page of subscribers, newest first; search is a part of the email.",
+        "operationId": "Audience_ListSubscribers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -121,7 +165,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotePage"
+                  "$ref": "#/components/schemas/SubscriberPage"
                 }
               }
             }
@@ -129,100 +173,42 @@
         }
       }
     },
-    "/api/audience/notes/{id}": {
+    "/api/audience/subscribers/export": {
       "get": {
         "tags": [
-          "Notes"
+          "Subscribers"
         ],
-        "operationId": "Audience_GetNote",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
+        "summary": "CSV of the confirmed newsletter subscribers: one column, email.",
+        "operationId": "Audience_ExportSubscribers",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "application/json": {
+              "text/csv": {
                 "schema": {
-                  "$ref": "#/components/schemas/NoteDto"
+                  "type": "string"
                 }
               }
             }
           }
         }
-      },
-      "put": {
-        "tags": [
-          "Notes"
-        ],
-        "operationId": "Audience_EditNote",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NoteEdit"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NoteDto"
-                }
-              }
-            }
-          }
-        }
-      },
+      }
+    },
+    "/api/audience/subscribers/{id}": {
       "delete": {
         "tags": [
-          "Notes"
+          "Subscribers"
         ],
-        "operationId": "Audience_DeleteNote",
+        "summary": "Erase a subscriber permanently.",
+        "operationId": "Audience_EraseSubscriber",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "version",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -232,91 +218,186 @@
           }
         }
       }
+    },
+    "/api/audience/consent-log": {
+      "get": {
+        "tags": [
+          "ConsentLog"
+        ],
+        "summary": "The consent log: what was granted or withdrawn, with wording version and source.",
+        "operationId": "Audience_ListConsentLog",
+        "parameters": [
+          {
+            "name": "subscriberId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentLogPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/audience/counts": {
+      "get": {
+        "tags": [
+          "Counts"
+        ],
+        "summary": "Counts of subscribers by status and of the consents in force.",
+        "operationId": "Audience_GetCounts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AudienceCounts"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
-      "NewNote": {
+      "AudienceCounts": {
         "required": [
-          "title",
-          "body"
+          "pending",
+          "confirmed",
+          "unsubscribed",
+          "erased",
+          "newsletterActive",
+          "adIdActive"
         ],
         "type": "object",
         "properties": {
-          "title": {
-            "type": "string"
+          "pending": {
+            "type": "integer",
+            "format": "int32"
           },
-          "body": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "confirmed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unsubscribed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "erased": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newsletterActive": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "adIdActive": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
-      "NoteDto": {
+      "Confirmed": {
+        "required": [
+          "language",
+          "newsletter",
+          "adId",
+          "wordingVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string"
+          },
+          "newsletter": {
+            "type": "boolean"
+          },
+          "adId": {
+            "type": "boolean"
+          },
+          "wordingVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentLogDto": {
         "required": [
           "id",
-          "title",
-          "body",
-          "createdBy",
-          "createdAt",
-          "updatedAt",
-          "version"
+          "subscriberId",
+          "kind",
+          "event",
+          "wordingVersion",
+          "source",
+          "at"
         ],
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer",
-            "format": "int32"
+            "type": "string",
+            "format": "uuid"
           },
-          "title": {
+          "subscriberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
             "type": "string"
           },
-          "body": {
+          "event": {
             "type": "string"
           },
-          "createdBy": {
+          "wordingVersion": {
             "type": "string"
           },
-          "createdAt": {
+          "source": {
+            "type": "string"
+          },
+          "at": {
             "type": "string",
             "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       },
-      "NoteEdit": {
-        "required": [
-          "version",
-          "title",
-          "body"
-        ],
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "title": {
-            "type": "string"
-          },
-          "body": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "NotePage": {
+      "ConsentLogPage": {
         "required": [
           "items",
           "page",
@@ -328,7 +409,129 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NoteDto"
+              "$ref": "#/components/schemas/ConsentLogDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Request": {
+        "required": [
+          "email",
+          "language",
+          "newsletter",
+          "adId"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "newsletter": {
+            "type": "boolean"
+          },
+          "adId": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubscribeAccepted": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SubscriberDto": {
+        "required": [
+          "id",
+          "email",
+          "status",
+          "language",
+          "createdAt",
+          "confirmedAt",
+          "unsubscribedAt",
+          "newsletterActive",
+          "adIdActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "unsubscribedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "newsletterActive": {
+            "type": "boolean"
+          },
+          "adIdActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SubscriberPage": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriberDto"
             }
           },
           "page": {
@@ -377,7 +580,16 @@
   ],
   "tags": [
     {
-      "name": "Notes"
+      "name": "Public"
+    },
+    {
+      "name": "Subscribers"
+    },
+    {
+      "name": "ConsentLog"
+    },
+    {
+      "name": "Counts"
     }
   ]
 }
