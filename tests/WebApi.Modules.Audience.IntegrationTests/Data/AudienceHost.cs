@@ -124,7 +124,11 @@ public sealed class AudienceHost : IAsyncDisposable
         return TokenOf(url);
     }
 
-    public static string TokenOf(string url) => url[(url.IndexOf("token=", StringComparison.Ordinal) + 6)..];
+    public static string TokenOf(string url)
+    {
+        var token = url[(url.IndexOf("token=", StringComparison.Ordinal) + 6)..];
+        return token.Contains('&') ? token[..token.IndexOf('&')] : token;
+    }
 
     public AudienceDbContext NewContext(string tenant = "acme") =>
         new(new DbContextOptionsBuilder<AudienceDbContext>().UseSqlite(_connection).ReplaceService<IModelCustomizer, SqliteDateTimeOffsetCustomizer>().Options, new TestTenant(tenant));
