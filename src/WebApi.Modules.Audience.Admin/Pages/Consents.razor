@@ -1,0 +1,87 @@
+@page "/audience/consents"
+@inherits AudiencePageBase
+@*
+  The consent log: what each reader agreed to or withdrew, when, and under which wording version. It holds no email address
+  and no IP address, so it can be kept as the record of consent after a reader is erased. Needs audience.read.
+*@
+
+<PageHeader Title="@L["Consent log"]" />
+
+<div class="mud-container au-page">
+  <AudienceTabs />
+  <header class="au-header">
+    <p class="mud-typography mud-typography-body1 au-muted">@L["The record of each consent given or withdrawn, with the wording version. It holds no email address."]</p>
+    <form class="au-actions" @onsubmit="FilterAsync" @onsubmit:preventDefault>
+      <select class="mud-input-slot" @bind="_kind" aria-label="@L["Kind"]">
+        <option value="">@L["Any kind"]</option>
+        <option value="Newsletter">@L["Newsletter"]</option>
+        <option value="AdId">@L["Ad ID"]</option>
+      </select>
+      <button type="submit" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@Busy">@L["Filter"]</button>
+    </form>
+  </header>
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 au-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-1 au-card">
+    @if (_page is { Items.Count: 0 })
+    {
+      <p class="au-muted">@L["Nothing logged yet."]</p>
+    }
+    else if (_page is not null)
+    {
+      <table class="au-table">
+        <thead><tr><th>@L["When"]</th><th>@L["Kind"]</th><th>@L["Event"]</th><th>@L["Wording version"]</th><th>@L["Source"]</th><th>@L["Reader"]</th></tr></thead>
+        <tbody>
+          @foreach (var entry in _page.Items)
+          {
+            <tr>
+              <td>@When(entry.At)</td>
+              <td>@L[entry.Kind == "AdId" ? "Ad ID" : entry.Kind]</td>
+              <td>@L[entry.Event]</td>
+              <td dir="ltr">@entry.WordingVersion</td>
+              <td>@entry.Source</td>
+              <td dir="ltr" class="au-id">@entry.SubscriberId.ToString("N")[..8]</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div class="au-pager">
+        <span class="au-muted">@L["Page {0} of {1}", _number, LastPage]</span>
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => GoAsync(_number - 1)" disabled="@(Busy || _number <= 1)">@L["Previous"]</button>
+        <button type="button" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => GoAsync(_number + 1)" disabled="@(Busy || _number >= LastPage)">@L["Next"]</button>
+      </div>
+    }
+  </section>
+</div>
+
+@code {
+  private const int PageSize = 50;
+  private ConsentLogPage? _page;
+  private int _number = 1;
+  private string? _kind;
+
+  private int LastPage => Math.Max(1, ((_page?.Total ?? 0) + PageSize - 1) / PageSize);
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender) await LoadAsync();
+  }
+
+  private Task LoadAsync() => RunAsync(async () =>
+      _page = await Api.ListConsentLogAsync(null, string.IsNullOrEmpty(_kind) ? null : _kind, _number, PageSize));
+
+  private async Task FilterAsync()
+  {
+    _number = 1;
+    await LoadAsync();
+  }
+
+  private async Task GoAsync(int number)
+  {
+    _number = Math.Clamp(number, 1, LastPage);
+    await LoadAsync();
+  }
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <Sdk Name="soft.square.net.ModularBlazor.Module.Sdk" />
+
+  <!--
+    The Blazor client module of Audience, loaded by ModularBlazor.BlzWebClient: the admin pages (/audience) for the
+    newsletter readers: counts, the list with search, the CSV export, erasure, and the consent log. English and Arabic.
+
+    Shipped as soft.square.net.WebApi.Modules.Audience.Admin.dll alone. The API client is its own hidden client module
+    (WebApi.Modules.Audience.Client, in Dependencies): referenced here to compile, never copied (Private=false).
+    Translations: i18n/{culture}.json; keys are the English texts.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Authentication" Version="10.0.*" PrivateAssets="all" />
+    <ProjectReference Include="..\WebApi.Modules.Audience.Client\WebApi.Modules.Audience.Client.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

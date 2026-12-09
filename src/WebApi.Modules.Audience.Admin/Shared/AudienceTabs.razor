@@ -1,0 +1,17 @@
+@inherits AudiencePageBase
+@* The tab bar every Audience page shows: one link per page, the current one marked. *@
+<nav class="au-tabs" aria-label="@L["Audience pages"]">
+  @foreach (var (href, title) in Tabs)
+  {
+    <NavLink class="au-tab" href="@href" Match="NavLinkMatch.All" ActiveClass="au-tab--active">@L[title]</NavLink>
+  }
+</nav>
+
+@code {
+  private static readonly (string Href, string Title)[] Tabs =
+  [
+    ("audience", "Overview"),
+    ("audience/readers", "Readers"),
+    ("audience/consents", "Consent log")
+  ];
+}

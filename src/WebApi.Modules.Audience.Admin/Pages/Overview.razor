@@ -1,0 +1,64 @@
+@page "/audience"
+@inherits AudiencePageBase
+@*
+  The counts (no personal data, audience.read) and the CSV export of the confirmed newsletter addresses (audience.manage).
+*@
+
+<PageHeader Title="@L["Audience"]" />
+
+<div class="mud-container au-page">
+  <AudienceTabs />
+  <p class="mud-typography mud-typography-body1 au-muted">@L["Newsletter readers who signed up on the site. Nobody is a reader until they confirmed by the link in the mail; the ad-ID choice is separate and can be withdrawn at any time."]</p>
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 au-error" role="alert">@Error</p>
+  }
+
+  @if (_counts is not null)
+  {
+    <section class="mud-paper mud-elevation-1 au-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Readers"]</h2>
+      <dl class="au-counts">
+        <div><dt>@L["Newsletter, active"]</dt><dd id="au-newsletter">@_counts.NewsletterActive</dd></div>
+        <div><dt>@L["Email used as ad ID, active"]</dt><dd id="au-adid">@_counts.AdIdActive</dd></div>
+        <div><dt>@L["Waiting for confirmation"]</dt><dd id="au-pending">@_counts.Pending</dd></div>
+        <div><dt>@L["Confirmed"]</dt><dd>@_counts.Confirmed</dd></div>
+        <div><dt>@L["Unsubscribed"]</dt><dd>@_counts.Unsubscribed</dd></div>
+        <div><dt>@L["Erased (anonymous count)"]</dt><dd>@_counts.Erased</dd></div>
+      </dl>
+      <p class="au-muted">@L["Addresses that never confirm are deleted after a few days."]</p>
+    </section>
+  }
+
+  <section class="mud-paper mud-elevation-1 au-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Export"]</h2>
+    <p class="au-muted">@L["The confirmed newsletter addresses as a CSV file with one column, email: nothing else. Needs audience.manage. Use it only for the newsletter."]</p>
+    <div class="au-actions">
+      <button type="button" id="au-export" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="ExportAsync" disabled="@Busy">@L["Prepare the file"]</button>
+      @if (_csvLink is not null)
+      {
+        <a id="au-download" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" href="@_csvLink" download="newsletter.csv">@L["Download newsletter.csv"]</a>
+      }
+    </div>
+  </section>
+</div>
+
+@code {
+  private AudienceCounts? _counts;
+  private string? _csvLink;
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (firstRender) await RunAsync(async () => _counts = await Api.GetCountsAsync());
+  }
+
+  private Task ExportAsync() => RunAsync(async () =>
+  {
+    // The file answers as text/csv, which the generated client would parse as JSON: read it as the text it is.
+    using var response = await HttpClients.CreateClient(HttpClientNames.WebApi).GetAsync("api/audience/subscribers/export");
+    if (!response.IsSuccessStatusCode) throw new AudienceApiException("Export failed", (int)response.StatusCode, null, new Dictionary<string, IEnumerable<string>>(), null);
+    var csv = await response.Content.ReadAsStringAsync();
+    // A data address, built here: the file never goes through a server of ours again, and nothing is kept.
+    _csvLink = "data:text/csv;charset=utf-8," + Uri.EscapeDataString(csv);
+  });
+}
