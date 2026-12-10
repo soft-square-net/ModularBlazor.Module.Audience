@@ -51,6 +51,17 @@ var identity = builder.AddProject<Projects.WebApi_Identity_Server>("identity", l
     .WithReference(identityDb, connectionName: "identity").WaitFor(identityDb)
     .WithHttpHealthCheck("/health");
 
+// Outgoing mail: a Mailpit container catches every message (inbox UI http://localhost:5025, SMTP 5026). The WebApi's
+// ITransactionalMail sends the confirmation mails to it, so a sign-up can be read as a reader would see it.
+// Mail:Enabled=false leaves the module on its logging fake (nothing is sent).
+const int MailInboxPort = 5025;
+const int MailSmtpPort = 5026;
+var mailEnabled = !string.Equals(builder.Configuration["Mail:Enabled"], "false", StringComparison.OrdinalIgnoreCase);
+if (mailEnabled)
+    builder.AddContainer("mailpit", "axllent/mailpit", "v1.34")
+        .WithHttpEndpoint(port: MailInboxPort, targetPort: 8025, name: "inbox")
+        .WithEndpoint(port: MailSmtpPort, targetPort: 1025, name: "smtp");
+
 var data = Metadata("PlaygroundData");
 var catalog = Path.Combine(data, mode == "dev" ? "modules" : "modules-install");
 // The client-modules core module keeps its catalog in a folder relative to the WebApi, i.e. inside the platform
@@ -82,8 +93,14 @@ var webApi = builder.AddProject<Projects.WebApi>("webapi", launchProfileName: nu
     // Development only: a throwaway key for the confirmation tokens, and the fake mailer logs the links.
     .WithEnvironment("Modules__Settings__audience__Audience__TokenKey", "playground-only-token-key-0123456789abcdef")
     .WithEnvironment("Modules__Settings__audience__Audience__LogMailLinks", "true")
+    .WithEnvironment("Modules__Settings__audience__Audience__SiteBaseUrl", "http://acme.localhost:5085")
     .WaitFor(identity)
     .WithHttpHealthCheck("/health");
+if (mailEnabled)
+    webApi.WithEnvironment("ConnectionStrings__mail", "smtp://localhost:" + MailSmtpPort.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .WithEnvironment("Mail__Security", "None")
+        .WithEnvironment("Mail__FromAddress", "news@modular.local")
+        .WithEnvironment("Mail__FromName", "Playground");
 if (mode == "dev")
 {
     // The server part from its build output (Modules:Local), and the client parts too (the client-modules module's
