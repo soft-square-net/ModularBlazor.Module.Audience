@@ -9,7 +9,7 @@
 //   install (launch profile "install"): the platform starts without the module, as in production. Every build zips
 //     the module to playground/out/audience.zip and copies its client parts to playground/out/client; upload the zip on
 //     the client's Host Modules page (http://localhost:5070, sign in as the dev platform admin) and activate it, then
-//     the two dlls on the Client Modules page (the API client first). This runs the real install path before a release.
+//     the client dlls on the Client Modules page (the API client first, then the admin pages). This runs the real install path before a release.
 //
 //   postgres ─► identity (5090)    tenant store + tenant databases + identity database, one server
 //            └► webapi (5080)  ◄── blzwebclient (5070)
@@ -88,10 +88,12 @@ if (mode == "dev")
 {
     // The server part from its build output (Modules:Local), and the client parts too (the client-modules module's
     // ClientModules:Local, set through a host override): every start installs what changed, the API client first.
-    // No admin UI yet (a later PR); call the API at http://localhost:5080/scalar. Set Audience__TokenKey for the webapi.
+    // The admin pages are at http://localhost:5070/audience (sign in as the dev platform admin; grant audience.read/manage to others).
+    // The API is at http://localhost:5080/scalar. Set Audience__TokenKey for the webapi.
     const string ClientLocal = "Modules__Settings__client-modules__ClientModules__Local__";
     webApi.WithEnvironment("Modules__Local__audience", Metadata("ModuleOutput"))
-        .WithEnvironment(ClientLocal + "WebApi.Modules.Audience.Client", Metadata("ApiClientOutput"));
+        .WithEnvironment(ClientLocal + "WebApi.Modules.Audience.Client", Metadata("ApiClientOutput"))
+        .WithEnvironment(ClientLocal + "WebApi.Modules.Audience.Admin", Metadata("UiOutput"));
 
     // Rebuild on save: one "dotnet watch build" resource per ModuleWatch item of the project file (watch-server,
     // watch-client), started once the WebApi runs. Playground:Watch=false adds none.
