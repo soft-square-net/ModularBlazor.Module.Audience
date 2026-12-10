@@ -1,0 +1,8 @@
+{
+  "name": "audience-uid2-lab",
+  "private": true,
+  "type": "module",
+  "description": "Browser lab: the real newsletter pages and MudTail's real Prebid build against a fake UID2 operator.",
+  "scripts": { "test": "playwright test", "operator": "node operator.mjs" },
+  "devDependencies": { "@playwright/test": "^1.57.0" }
+}
