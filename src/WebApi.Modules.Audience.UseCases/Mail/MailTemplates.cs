@@ -27,7 +27,7 @@ public static class MailTemplates
             en ? "If you did not ask for this, ignore this mail: nothing happens without the confirmation." : "إذا لم تطلب ذلك فتجاهل هذه الرسالة: لا يحدث شيء دون التأكيد.",
             FooterText(language, unsubscribeUrl)
         };
-        return new AudienceMail(subscriberId, to, en ? "en" : "ar", subject, paragraphs, en ? "Confirm my email" : "تأكيد بريدي", confirmUrl, notes);
+        return new AudienceMail(subscriberId, to, en ? "en" : "ar", subject, paragraphs, en ? "Confirm my email" : "تأكيد بريدي", confirmUrl, notes, unsubscribeUrl);
     }
 
     /// <summary>The footer for every newsletter mail: why you got it, and the unsubscribe link.</summary>

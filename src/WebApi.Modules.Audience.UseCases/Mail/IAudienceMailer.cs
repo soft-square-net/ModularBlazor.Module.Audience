@@ -8,7 +8,7 @@ namespace soft.square.net.WebApi.Modules.Audience.UseCases.Mail;
 /// is what logs may say). The button is the confirmation link; the notes carry the unsubscribe link.
 /// </summary>
 public sealed record AudienceMail(Guid SubscriberId, string To, string Language, string Subject, IReadOnlyList<string> Paragraphs,
-    string ButtonText, string ButtonUrl, IReadOnlyList<string> Notes)
+    string ButtonText, string ButtonUrl, IReadOnlyList<string> Notes, string? UnsubscribeUrl = null)
 {
     /// <summary>The link a developer clicks (the fake mailer logs it when <c>Audience:LogMailLinks</c> is on).</summary>
     public string DevLink => ButtonUrl;
