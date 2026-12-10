@@ -325,6 +325,27 @@
           }
         }
       }
+    },
+    "/api/audience/retention": {
+      "get": {
+        "tags": [
+          "Retention"
+        ],
+        "summary": "Dry run of the retention job: how many closed readers and consent log lines are past the retention period. Deletes nothing.",
+        "operationId": "Audience_GetRetentionPreview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionReport"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -491,6 +512,35 @@
           }
         }
       },
+      "RetentionReport": {
+        "required": [
+          "cutoff",
+          "subscribers",
+          "logEntries",
+          "dryRun"
+        ],
+        "type": "object",
+        "properties": {
+          "cutoff": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "subscribers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "logEntries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dryRun": {
+            "type": "boolean"
+          }
+        }
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
@@ -653,6 +703,9 @@
     },
     {
       "name": "Counts"
+    },
+    {
+      "name": "Retention"
     }
   ]
 }

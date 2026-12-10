@@ -54,6 +54,8 @@ public sealed class FakeApi : HttpMessageHandler
         Calls.Add((request.Method.Method, path));
         if (path.StartsWith("/api/audience/counts"))
             return Json("""{"pending":2,"confirmed":5,"unsubscribed":1,"erased":3,"newsletterActive":4,"adIdActive":2}""");
+        if (path.StartsWith("/api/audience/retention"))
+            return Json("""{"cutoff":"2024-12-10T09:00:00Z","subscribers":3,"logEntries":9,"dryRun":true}""");
         if (path.StartsWith("/api/audience/subscribers/export")) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("email\r\na@example.com\r\nb@example.com\r\n", Encoding.UTF8, "text/csv") });
         if (request.Method == HttpMethod.Delete)
         {

@@ -8,12 +8,14 @@ consent wording itself is in `ConsentWording.cs` (`ConsentWording.Version`), and
 
 | Data | Where | Why | Kept |
 | --- | --- | --- | --- |
-| Email address, language, status, sign-up and confirmation times | `subscribers` (the tenant's database, schema `audience`) | To send the newsletter and to keep an unsubscribed address suppressed | Until the reader is **erased** (an unsubscribed reader stays, so the address is not mailed again) |
-| Consent record per kind (newsletter, ad ID): granted at, wording version, withdrawn at | `consents` | Proof of what was agreed | Dropped by an erase |
-| Consent log: kind, event (granted, withdrawn, erased), wording version, source, time, reader **id** | `consent_log`, append-only | Proof of consent after an erase | **Open decision, see §6.** It holds no email and no IP address |
+| Email address, language, status, sign-up and confirmation times | `subscribers` (the tenant's database, schema `audience`) | To send the newsletter and to keep an unsubscribed address suppressed | While the newsletter consent is in force. An unsubscribed or erased reader is deleted **24 months** later (`Audience:ConsentRetentionMonths`), with their consent records and log lines |
+| Consent record per kind (newsletter, ad ID): granted at, wording version, withdrawn at | `consents` | Proof of what was agreed | While the consent is in force; dropped by an erase; deleted with the reader after the retention period (below) |
+| Consent log: kind, event (granted, withdrawn, erased), wording version, source, time, reader **id** | `consent_log`, append-only | Proof of consent after an erase | **24 months** after the reader unsubscribed or was erased (`Audience:ConsentRetentionMonths`, **a proposal: the controller decides**, §6). It holds no email and no IP address |
 | Confirmation token nonce | `subscribers` | Single-use confirmation link | Until used or erased |
 | An unconfirmed sign-up | `subscribers` | Double opt-in | **7 days** (`Audience:UnconfirmedRetentionDays`), then deleted by the hourly sweep |
 | Rate-limit counters | In memory, per replica, **hashes** of address and client | Abuse limits | An hour; lost on restart |
+
+**The retention rule** (one rule, per reader, no email involved): a reader whose status is *Unsubscribed* or *Erased* for longer than `Audience:ConsentRetentionMonths` months (default **24**; `0` keeps everything forever) is deleted completely: the address or erase placeholder, the consent records and every consent log line. A reader with a consent in force is never touched, and a reader who signs up again after unsubscribing is no longer closed. It runs in the hourly job. `Audience:RetentionDryRun=true` makes the job only count and log; Overview shows the same dry-run count (`GET /api/audience/retention`, `audience.read`). The deployment sets the period on the Host Modules page.
 
 **Never stored:** IP addresses (the per-client limit holds only a hash, in memory), the email in any log, the email hash
 (the UID2 hash is made in the reader's browser and kept only in that browser's `localStorage`), tokens in logs.
@@ -39,14 +41,14 @@ consent) and returns a token; bidders receive the token, never the email or hash
 >
 > **Your rights.** You can unsubscribe at any time. You can ask us to show or delete the data we hold about you: write to
 > *contact address*. Deleting removes your address and consent records; we keep an anonymous count and a record of consents
-> that holds no email or IP address. Controller: *name and address*. Retention of the consent record: *period*.
+> that holds no email or IP address. Controller: *name and address*. We keep the record of your consent for 24 months after you unsubscribe or ask us to delete your data, then delete it completely. *(period: to be confirmed by the controller)*
 
 الصيغة العربية (مسودة): **النشرة البريدية والمعرّف الإعلاني.** عند اشتراكك نخزّن بريدك الإلكتروني ولغتك ووقت الاشتراك والتأكيد وما وافقت عليه
 (مع نسخة الصيغة التي رأيتها)، ونستخدم العنوان لإرسال النشرة التي طلبتها. لا يبدأ شيء قبل أن تؤكد برابط الرسالة الأولى، وتُحذف العناوين غير المؤكَّدة بعد 7 أيام.
 **المعرّف الإعلاني (اختياري ومنفصل):** إذا حدّدت الخيار الثاني فقط يحوّل متصفحك بريدك إلى رمز مشفّر (hash) ويرسله إلى خدمة UID2 التي تعيد رمزًا مجهولًا قد
 يستخدمه المعلنون لعرض إعلانات مناسبة. لا نرسل بريدك ولا الرمز المشفّر إلى المعلنين، ولا يُستخدم إلا إذا وافقت أيضًا على الإعلانات في شريط الموافقة.
 يمكنك إيقافه في أي وقت من الرابط في كل نشرة ومن صفحة إلغاء الاشتراك لدى UID2. **حقوقك:** يمكنك إلغاء الاشتراك في أي وقت، وطلب الاطلاع على بياناتك أو حذفها بمراسلتنا؛
-يزيل الحذف عنوانك وسجلات موافقتك، ونحتفظ بعدد مجهول وبسجل موافقات لا يحتوي على بريد أو عنوان IP. المتحكّم في البيانات: *الاسم والعنوان*. مدة الاحتفاظ بسجل الموافقة: *المدة*.
+يزيل الحذف عنوانك وسجلات موافقتك، ونحتفظ بعدد مجهول وبسجل موافقات لا يحتوي على بريد أو عنوان IP. المتحكّم في البيانات: *الاسم والعنوان*. نحتفظ بسجل موافقتك 24 شهرًا بعد إلغاء اشتراكك أو طلبك حذف بياناتك، ثم نحذفه نهائيًا. *(المدة: يؤكدها المتحكّم في البيانات)*.
 
 ## 3. Runbook: a reader's request
 
@@ -83,17 +85,17 @@ All in the admin pages (**Audience** in the menu; `audience.read` to look, `audi
   that is acceptable.
 - **A breach (database or key leak).** Treat the address list as exposed: rotate the key, notify the authority within the
   legal period (72 hours under the GDPR) and the readers if required, and record it. The consent log holds no email.
-- **Retention job.** Hourly per active tenant (`Audience:SweepInterval`); `Pending` in the overview should stay small.
+- **Retention job.** Hourly per active tenant (`Audience:SweepInterval`); `Pending` in the overview should stay small. It also applies the consent retention rule (§1). **Before the first real run on a live tenant:** read the dry-run count on Overview (or set `Audience:RetentionDryRun=true` for a day and read the log line "dry run, would delete …"), then turn the dry run off. Deletion is permanent and logs only counts.
 - **Backups.** An erase must also leave backups within a stated period: *to decide with the database operator*.
 
 ## 5. Not covered yet
 
-A real send tried against a mail server; a lab with a fake UID2 operator; the retention period of the consent log; automatic per-reader data
+A real send tried against a mail server; a lab with a fake UID2 operator; automatic per-reader data
 export; a self-service "delete my data" page for readers (today an admin does it on request).
 
 ## 6. Decisions for the user and the lawyer
 
-1. How long is the consent log kept after an erase (proof of consent versus minimisation)?
+1. **The retention period.** The default is 24 months after the reader unsubscribed or was erased (long enough to answer a complaint, short enough to be minimal). Confirm it or set another value, or `0` to keep forever; update the policy text to match. A shorter period for erased readers than for unsubscribed ones is possible but not built.
 2. Controller's name and contact; Saudi PDPL and EU/UK wording review of both texts.
 3. Whether readers get a self-service "delete my data" page (needs a signed link).
 4. The backup retention for erased data.

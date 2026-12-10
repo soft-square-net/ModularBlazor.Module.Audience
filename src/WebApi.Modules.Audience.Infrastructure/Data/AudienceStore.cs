@@ -9,6 +9,24 @@ public sealed class AudienceStore(AudienceDbContext db) : IAudienceStore
 {
     public void AddLog(IEnumerable<ConsentLogEntry> entries) => db.ConsentLog.AddRange(entries);
 
+    private const int Chunk = 500; // keeps the IN list under every provider's parameter limit
+
+    public async Task<int> CountLogAsync(IReadOnlyCollection<Guid> subscriberIds, CancellationToken ct)
+    {
+        var total = 0;
+        foreach (var ids in subscriberIds.Chunk(Chunk))
+            total += await db.ConsentLog.AsNoTracking().CountAsync(e => ids.Contains(e.SubscriberId), ct);
+        return total;
+    }
+
+    public async Task<int> DeleteLogAsync(IReadOnlyCollection<Guid> subscriberIds, CancellationToken ct)
+    {
+        var total = 0;
+        foreach (var ids in subscriberIds.Chunk(Chunk))
+            total += await db.ConsentLog.Where(e => ids.Contains(e.SubscriberId)).ExecuteDeleteAsync(ct);
+        return total;
+    }
+
     public async Task<AudienceCounts> CountsAsync(CancellationToken ct)
     {
         var byStatus = await db.Subscribers.AsNoTracking().GroupBy(s => s.Status).Select(g => new { Status = g.Key, N = g.Count() }).ToListAsync(ct);

@@ -88,6 +88,7 @@ public sealed class AudienceHost : IAsyncDisposable
         s.AddScoped<IAudienceStore, AudienceStore>();
         s.AddScoped<AudienceTokens>();
         s.AddScoped<MailLinks>();
+        s.AddScoped<soft.square.net.WebApi.Modules.Audience.UseCases.Subscribers.RetentionPurger>();
         s.AddMediatorSourceGen();
 
         _app = builder.Build();
