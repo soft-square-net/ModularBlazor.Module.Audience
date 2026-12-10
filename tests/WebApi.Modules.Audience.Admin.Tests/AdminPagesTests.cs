@@ -24,6 +24,18 @@ public sealed class AdminPagesTests : AudienceTestContext
     }
 
     [Fact]
+    public void The_overview_says_what_the_next_retention_run_would_delete_and_names_no_one()
+    {
+        var cut = Loaded<Overview>("#au-retention");
+
+        var text = cut.Find("#au-retention").TextContent;
+        text.ShouldContain("3");
+        text.ShouldContain("9");
+        text.ShouldContain("2024-12-10");
+        cut.Markup.ShouldNotContain("@example.com");
+    }
+
+    [Fact]
     public void The_export_is_one_email_column_behind_a_download_link_made_on_demand()
     {
         var cut = Loaded<Overview>("#au-newsletter");

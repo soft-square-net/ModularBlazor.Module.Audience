@@ -53,6 +53,17 @@ public sealed class ConsentLog : IEndpoint
             .WithSummary("The consent log: what was granted or withdrawn, with wording version and source.");
 }
 
+/// <summary>GET /retention: what the next retention run would delete (a dry run: nothing is deleted).</summary>
+public sealed class RetentionPreview : IEndpoint
+{
+    public static RouteHandlerBuilder Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/", async (ISender sender, CancellationToken ct) =>
+                (await sender.Send(new RetentionPreviewQuery(), ct)).ToOkResult())
+            .RequirePermission(AudiencePermissions.Read)
+            .WithName("Audience_GetRetentionPreview")
+            .WithSummary("Dry run of the retention job: how many closed readers and consent log lines are past the retention period. Deletes nothing.");
+}
+
 /// <summary>GET /counts: sign-ups by status, erased count, consents in force.</summary>
 public sealed class Counts : IEndpoint
 {

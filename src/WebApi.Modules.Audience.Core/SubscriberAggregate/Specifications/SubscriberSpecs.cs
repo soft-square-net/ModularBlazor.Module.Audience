@@ -56,6 +56,17 @@ public sealed class StaleUnconfirmedSpec : Specification<Subscriber>
         Query.Where(s => s.Status == SubscriberStatus.Pending && s.CreatedAt < cutoff).Include(s => s.Consents);
 }
 
+/// <summary>
+/// Readers whose relationship ended (unsubscribed or erased) before the cutoff: the retention job deletes them with their consents
+/// and consent log lines. Anyone with a consent still in force has a different status and is never listed.
+/// </summary>
+public sealed class ClosedBeforeSpec : Specification<Subscriber>
+{
+    public ClosedBeforeSpec(DateTimeOffset cutoff) =>
+        Query.Where(s => (s.Status == SubscriberStatus.Unsubscribed || s.Status == SubscriberStatus.Erased)
+                         && (s.ErasedAt ?? s.UnsubscribedAt) != null && (s.ErasedAt ?? s.UnsubscribedAt) < cutoff);
+}
+
 /// <summary>One page of the consent log, newest first, optionally of one subscriber and one kind.</summary>
 public sealed class ConsentLogPageSpec : Specification<ConsentLogEntry>
 {

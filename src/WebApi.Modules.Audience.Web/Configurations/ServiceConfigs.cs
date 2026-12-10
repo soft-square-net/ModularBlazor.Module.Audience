@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Modules.Audience.Infrastructure;
 using soft.square.net.WebApi.Modules.Audience.UseCases;
 using soft.square.net.WebApi.Modules.Audience.UseCases.Mail;
 using soft.square.net.WebApi.Modules.Audience.UseCases.Security;
+using soft.square.net.WebApi.Modules.Audience.UseCases.Subscribers;
 
 namespace soft.square.net.WebApi.Modules.Audience.Web.Configurations;
 
@@ -23,6 +24,7 @@ public static class ServiceConfigs
         services.AddSingleton<SlidingWindowLimiter>();
         services.AddScoped<AudienceTokens>();
         services.AddScoped<MailLinks>();
+        services.AddScoped<RetentionPurger>();
 
         // The platform's mail (ITransactionalMail, from the host) when the host has it; else the logging fake, which sends nothing.
         services.AddScoped<LoggingAudienceMailer>();

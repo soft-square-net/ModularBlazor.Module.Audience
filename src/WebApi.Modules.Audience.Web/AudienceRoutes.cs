@@ -32,5 +32,8 @@ public sealed class AudienceRoutes : ICarterModule
 
         var counts = app.MapGroup("/counts").WithTags("Counts").AddEndpointFilter<AudienceProblemsFilter>();
         Subscribers.Counts.Map(counts);
+
+        var retention = app.MapGroup("/retention").WithTags("Retention").AddEndpointFilter<AudienceProblemsFilter>();
+        Subscribers.RetentionPreview.Map(retention);
     }
 }

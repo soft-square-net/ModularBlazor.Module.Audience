@@ -30,6 +30,22 @@
     </section>
   }
 
+  @if (_retention is not null)
+  {
+    <section class="mud-paper mud-elevation-1 au-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Retention"]</h2>
+      @if (_retention.Cutoff is null)
+      {
+        <p id="au-retention" class="au-muted">@L["Retention is off: nothing is deleted automatically."]</p>
+      }
+      else
+      {
+        <p id="au-retention">@L["Due at the next run (dry-run count):"] <strong>@_retention.Subscribers</strong> @L["readers and"] <strong>@_retention.LogEntries</strong> @L["consent log lines, closed before"] @_retention.Cutoff.Value.ToString("yyyy-MM-dd").</p>
+      }
+      <p class="au-muted">@L["A reader who unsubscribed or was erased is deleted completely, with the consent log lines, once the retention period has passed (module setting Audience:ConsentRetentionMonths). Readers with a consent in force are never deleted."]</p>
+    </section>
+  }
+
   <section class="mud-paper mud-elevation-1 au-card">
     <h2 class="mud-typography mud-typography-h6">@L["Export"]</h2>
     <p class="au-muted">@L["The confirmed newsletter addresses as a CSV file with one column, email: nothing else. Needs audience.manage. Use it only for the newsletter."]</p>
@@ -45,11 +61,12 @@
 
 @code {
   private AudienceCounts? _counts;
+  private RetentionReport? _retention;
   private string? _csvLink;
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (firstRender) await RunAsync(async () => _counts = await Api.GetCountsAsync());
+    if (firstRender) await RunAsync(async () => { _counts = await Api.GetCountsAsync(); _retention = await Api.GetRetentionPreviewAsync(); });
   }
 
   private Task ExportAsync() => RunAsync(async () =>

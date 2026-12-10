@@ -12,6 +12,12 @@ public interface IAudienceStore
     void AddLog(IEnumerable<ConsentLogEntry> entries);
 
     Task<AudienceCounts> CountsAsync(CancellationToken ct);
+
+    /// <summary>How many consent log lines these subscribers have.</summary>
+    Task<int> CountLogAsync(IReadOnlyCollection<Guid> subscriberIds, CancellationToken ct);
+
+    /// <summary>Deletes the consent log lines of these subscribers (the retention job, together with the subscribers). Returns how many.</summary>
+    Task<int> DeleteLogAsync(IReadOnlyCollection<Guid> subscriberIds, CancellationToken ct);
 }
 
 /// <summary>The numbers of the admin summary. Nothing here identifies anyone.</summary>

@@ -16,6 +16,17 @@ public sealed class AudienceOptions
     /// <summary>Sign-ups still unconfirmed after this many days are deleted by the background job.</summary>
     public int UnconfirmedRetentionDays { get; set; } = 7;
 
+    /// <summary>
+    /// How long, in months, the record of a closed relationship is kept: a reader who unsubscribed, or was erased, is deleted
+    /// entirely (the address, the consent records and the consent log lines) once this long has passed since. A reader whose newsletter
+    /// consent is still in force is never touched. Zero or less keeps everything forever (the job does nothing for this rule).
+    /// The default, 24, is a proposal: the controller sets the period.
+    /// </summary>
+    public int ConsentRetentionMonths { get; set; } = 24;
+
+    /// <summary>When true the retention job only counts and logs what it would delete (and deletes nothing).</summary>
+    public bool RetentionDryRun { get; set; }
+
     /// <summary>How often the background job runs; zero or less turns it off.</summary>
     public TimeSpan SweepInterval { get; set; } = TimeSpan.FromHours(1);
 

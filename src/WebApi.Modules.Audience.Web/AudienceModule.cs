@@ -21,6 +21,8 @@ public sealed class AudienceModule : IRuntimeModule
         {
             ["Audience:ConfirmationHours"] = "48",
             ["Audience:UnconfirmedRetentionDays"] = "7",
+            ["Audience:ConsentRetentionMonths"] = "24",
+            ["Audience:RetentionDryRun"] = "false",
             ["Audience:SweepInterval"] = "01:00:00",
             ["Audience:SubscribeIpPerHour"] = "10",
             ["Audience:SubscribeEmailPerHour"] = "3",

@@ -10,7 +10,7 @@ namespace soft.square.net.WebApi.Modules.Audience.Web.Configurations;
 
 /// <summary>
 /// The retention job: every <see cref="AudienceOptions.SweepInterval"/> (starting a minute after the module loads) it
-/// deletes, in every active tenant, the sign-ups never confirmed within the retention period. The runtime starts it with
+/// deletes, in every active tenant, the sign-ups never confirmed within the retention period and the readers whose relationship ended more than <see cref="AudienceOptions.ConsentRetentionMonths"/> months ago (or only counts them: <see cref="AudienceOptions.RetentionDryRun"/>). The runtime starts it with
 /// the module and stops it before an unload. Every replica runs it; a second run finds nothing left. Logs counts and
 /// tenant ids only. Takes <see cref="ILoggerFactory"/>, not <c>ILogger&lt;T&gt;</c>, so the host caches no module type.
 /// </summary>
@@ -43,9 +43,15 @@ internal sealed class AudienceSweeper(IServiceProvider services, ITenantDirector
             try
             {
                 await using var scope = services.CreateTenantScope(tenant);
-                var result = await scope.ServiceProvider.GetRequiredService<ISender>().Send(new PurgeUnconfirmedCommand(), ct);
+                var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+                var result = await sender.Send(new PurgeUnconfirmedCommand(), ct);
                 if (result.IsSuccess && result.Value > 0)
                     _log.LogInformation("Audience retention of {Tenant}: {Count} unconfirmed sign-ups deleted.", tenant.Id, result.Value);
+
+                var expired = await sender.Send(new PurgeExpiredCommand(), ct);
+                if (expired.IsSuccess && expired.Value is { Subscribers: > 0 } report)
+                    _log.LogInformation("Audience retention of {Tenant}: {Verb} {Subscribers} closed readers and {Lines} consent log lines (older than {Cutoff:yyyy-MM-dd}).",
+                        tenant.Id, report.DryRun ? "dry run, would delete" : "deleted", report.Subscribers, report.LogEntries, report.Cutoff);
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
             {
