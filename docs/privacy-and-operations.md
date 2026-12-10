@@ -72,8 +72,8 @@ All in the admin pages (**Audience** in the menu; `audience.read` to look, `audi
 
 - **Go-live checklist.** (1) Wording approved and `ConsentWording.Version` set; (2) privacy policy section live, contact,
   controller and retention filled in; (3) `Audience:TokenKey` set (a long random secret per environment; without it
-  sign-up answers 503); (4) a **real mail sender** registered for `IAudienceMailer` (only a logging fake exists today:
-  nothing is sent); (5) `Audience:SiteBaseUrl` = the public site's address; (6) `Audience:ClientIpHeader` and
+  sign-up answers 503); (4) the host's mail server configured (`Mail` settings or `ConnectionStrings:mail`) and a platform release with
+  `ITransactionalMail`; without them the module falls back to a logging fake and **nothing is sent**; (5) `Audience:SiteBaseUrl` = the public site's address; (6) `Audience:ClientIpHeader` and
   `Site:Audience:ClientIpHeader` the same header, stripped from outside requests by the front end; (7) grants: who gets
   `audience.read` / `audience.manage`; (8) UID2: the Ads Server's `prebid.uid2` (public key and subscription id from the
   UID2 integration environment first, production only after the policy is live); (9) `Site:Audience:Enabled` = true.
@@ -88,7 +88,7 @@ All in the admin pages (**Audience** in the menu; `audience.read` to look, `audi
 
 ## 5. Not covered yet
 
-A real mail sender; a lab with a fake UID2 operator; the retention period of the consent log; automatic per-reader data
+A real send tried against a mail server; a lab with a fake UID2 operator; the retention period of the consent log; automatic per-reader data
 export; a self-service "delete my data" page for readers (today an admin does it on request).
 
 ## 6. Decisions for the user and the lawyer
