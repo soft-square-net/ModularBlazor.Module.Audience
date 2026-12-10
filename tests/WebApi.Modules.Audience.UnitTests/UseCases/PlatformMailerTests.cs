@@ -37,6 +37,7 @@ public class PlatformMailerTests
         sent.Language.ShouldBe(language);
         sent.Content.ButtonUrl.ShouldBe("https://s/c?token=TOK");
         sent.Content.Notes!.Last().ShouldContain("https://s/u?token=UNS");
+        sent.UnsubscribeUrl.ShouldBe("https://s/u?token=UNS"); // the List-Unsubscribe header
         new MailRequest(["x"], sent.Kind, new Dictionary<string, MailContent> { [language] = sent.Content }).Problem().ShouldBeNull();
     }
 

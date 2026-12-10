@@ -17,7 +17,7 @@ public sealed class PlatformAudienceMailer(ITransactionalMail mail, ILoggerFacto
     public async Task SendAsync(AudienceMail message, CancellationToken ct)
     {
         var content = new MailContent(message.Subject, message.Paragraphs, message.ButtonText, message.ButtonUrl, message.Notes);
-        await mail.SendAsync(new TransactionalMail(message.To, Kind, message.Language, content), ct);
+        await mail.SendAsync(new TransactionalMail(message.To, Kind, message.Language, content, message.UnsubscribeUrl), ct);
         _log.LogInformation("Confirmation mail sent for subscriber {SubscriberId}", message.SubscriberId);
     }
 }
